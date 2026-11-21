@@ -20,10 +20,10 @@ Premanand Ji Maharaj, Aniruddhacharya Ji (+ Shorts, Gauri Gopal Ashram), Jaya Ki
 ```bash
 git init && git add . && git commit -m "Bhakti Tube PWA"
 git branch -M main
-git remote add origin https://github.com/Nitesh123-Nits/BhaktiTube.git
+git remote add origin https://github.com/Nitesh123-Nits/Bhaktitube.git
 git push -u origin main
 ```
-GitHub → **Settings → Pages → Deploy from a branch → main / root**. The app goes live at `https://nitesh123-nits.github.io/BhaktiTube/`. On the parents' phone: open the link, then browser menu → **Add to Home screen**.
+GitHub → **Settings → Pages → Deploy from a branch → main / root**. The app goes live at `https://nitesh123-nits.github.io/bhaktitube/`. On the parents' phone: open the link, then browser menu → **Add to Home screen**.
 
 Data and offline caches use a `bt.` / `bt-` prefix, so this app never clashes with Kidstube on the same github.io address.
 
