@@ -13,7 +13,6 @@ const CATEGORIES = [
   { id: 'shiv',    en: 'Shiv Bhajan',         hi: 'शिव · महादेव', emoji: '🔱', color: '#334155' },
   { id: 'devi',    en: 'Mata Rani',           hi: 'माता रानी', emoji: '🌺', color: '#BE123C' },
   { id: 'aarti',   en: 'Aarti · Chalisa',     hi: 'आरती · चालीसा · मंत्र', emoji: '🪔', color: '#D97706' },
-  { id: 'ramayan', en: 'Ramayan',             hi: 'रामायण', emoji: '📺', color: '#7C2D12' },
   { id: 'lok',     en: 'Bhojpuri · Lok Bhakti', hi: 'छठ · लोक भक्ति', emoji: '🌾', color: '#4D7C0F' },
 ];
 

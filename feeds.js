@@ -29,7 +29,6 @@
     snd:           { id: 'UCpJuVGUhdubsS7QAjHMACOQ', name: 'मोरारी बापू (Sangeetni Duniya)', l: 'hi' },
     tseries:       { id: 'UCaayLD9i5x4MmIoVZxXSv_g', name: 'T-Series Bhakti Sagar', l: 'hi' },
     tilak:         { handle: '@Tilak', name: 'Tilak', l: 'hi' },
-    ramayan:       { id: 'UCE8bLPZhE5Ws4BSCNV1uuUw', name: 'रामायण (Tilak)', l: 'hi' },
     satsangtv:     { id: 'UCJeQx6mAyNdPUc9sJA866Xw', name: 'Satsang TV (Sanskar)', l: 'hi' },
     anup:          { handle: '@Anup-Jalota', name: 'अनूप जलोटा', l: 'hi' },
     sharda:        { id: 'UCAaE0bNji_X3R3dzgwA31pg', name: 'शारदा सिन्हा', l: 'hi' },
@@ -82,9 +81,6 @@
     aarti: [
       { ch: 'tseries', match: RX.aarti }, { ch: 'tilak', match: RX.aarti }, { pl: 'PLs2ExaTpuOgiZg5j6hl_RIjBYQGgZ9kP1' },
       { ch: 'satsangtv', match: RX.aarti },
-    ],
-    ramayan: [
-      { pl: 'PLFPJRCFRDARTHQ6y1AsRzzcv3EtJKVqbz' }, { ch: 'ramayan' }, { pl: 'PLFPJRCFRDARSSzF_KOVhjkUMiuoczr3bQ' },
     ],
     lok: [
       { ch: 'sharda' }, { ch: 'tseries', match: RX.lok },

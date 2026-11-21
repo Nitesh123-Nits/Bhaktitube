@@ -1,6 +1,6 @@
 /* Bhakti Tube service worker — caches the app shell, fonts and thumbnails.
  * Videos themselves always stream from YouTube (they can't be cached). */
-const VERSION = 'bt-v3';
+const VERSION = 'bt-v9';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './videos.js', './feeds.js', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
@@ -23,14 +23,13 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // App shell (same origin): stale-while-revalidate so updates arrive on the next open.
+  // App files (same origin): NETWORK FIRST, so a new version shows on the very next open.
+  // The saved copy is only used when there is no internet.
   if (url.origin === location.origin) {
     e.respondWith(
-      caches.open(VERSION).then(async (c) => {
-        const hit = await c.match(req, { ignoreSearch: true });
-        const net = fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
-        return hit || net;
-      })
+      fetch(req, { cache: 'no-store' })
+        .then((r) => { if (r.ok) { const c = r.clone(); caches.open(VERSION).then((cc) => cc.put(req, c)); } return r; })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html')))
     );
     return;
   }
