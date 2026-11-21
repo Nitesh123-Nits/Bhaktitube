@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>भक्ति ट्यूब · Bhakti Tube</title>
+  <meta name="description" content="सत्संग, प्रवचन, कथा, भजन, आरती — भक्ति वीडियो एक जगह। Bhakti videos for elders.">
+  <meta name="theme-color" content="#FFF3E0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bhakti Tube">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#home" aria-label="Home">
+      <span class="logo">🪔</span>
+      <span class="brand-text"><b>भक्ति ट्यूब</b><small>जय श्री राम · राधे राधे · हर हर महादेव</small></span>
+    </a>
+    <div class="filters hidden">
+      <div class="seg" id="langSeg" role="group" aria-label="Language">
+        <button data-lang="all">All</button>
+        <button data-lang="en">English</button>
+        <button data-lang="hi">हिंदी</button>
+      </div>
+      <div class="seg" id="levelSeg" role="group" aria-label="Class">
+        <button data-level="all">All</button>
+        <button data-level="little">Nursery–KG</button>
+        <button data-level="big">Class 1–5</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="installBar" class="install-bar hidden">
+    <span>📲 भक्ति ट्यूब को फ़ोन में जोड़ें</span>
+    <button id="installBtn">जोड़ें</button>
+    <button id="installClose" aria-label="Close">✕</button>
+  </div>
+
+  <main>
+    <section id="view-home" class="view">
+      <div class="cats" id="catGrid"></div>
+      <div id="shelves"></div>
+    </section>
+
+    <section id="view-cat" class="view">
+      <div class="view-head">
+        <a href="#home" class="back" aria-label="Back">←</a>
+        <h1 id="catTitle"></h1>
+      </div>
+      <div class="grid" id="catList"></div>
+      <div class="sentinel" id="catSentinel"></div>
+    </section>
+
+    <section id="view-favs" class="view">
+      <div class="view-head"><h1>❤️ मेरे पसंदीदा</h1></div>
+      <div class="grid" id="favList"></div>
+    </section>
+
+    <section id="view-reels" class="view reels-view">
+      <div id="reelFeed" class="reel-feed"></div>
+      <div id="reelLayer" class="reel-layer"><div id="ytReel"></div></div>
+      <div id="reelUI" class="reel-ui">
+        <div class="reel-meta"><span id="reelLang" class="badge"></span><h2 id="reelTitle"></h2></div>
+        <button id="reelFav" class="reel-btn" aria-label="Favourite">🤍</button>
+        <div id="reelPaused" class="reel-paused hidden">▶</div>
+      </div>
+    </section>
+
+    <section id="view-parent" class="view">
+      <div id="parentGate" class="gate"></div>
+      <div id="parentPanel" class="panel hidden"></div>
+    </section>
+  </main>
+
+  <!-- Locked video player: the child can never touch the YouTube frame itself -->
+  <div id="player" class="player hidden" aria-modal="true" role="dialog">
+    <div class="pl-top">
+      <button class="back" id="plBack" aria-label="Back">←</button>
+      <h2 id="plTitle"></h2>
+      <button class="icon-btn small" id="plBlock" aria-label="ब्लॉक करें (परिवार)" title="ब्लॉक करें (परिवार)">🚫</button>
+      <button class="icon-btn" id="plFav" aria-label="Favourite">🤍</button>
+    </div>
+    <div class="stage" id="stage">
+      <div id="ytMain"></div>
+      <div class="shield" id="shield"></div>
+      <div class="poster" id="poster">
+        <img id="posterImg" alt="">
+        <span class="big-play">▶</span>
+      </div>
+      <div class="endcard hidden" id="endcard">
+        <p class="endcard-msg">🙏 जय श्री राधे</p>
+        <div class="endcard-actions">
+          <button id="replayBtn" class="pill">🔁 फिर से</button>
+          <button id="nextBtn" class="pill primary">अगला ▶</button>
+        </div>
+        <p class="endcard-next" id="endNextTitle"></p>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="ctl" id="ctlPrev" aria-label="Previous">⏮</button>
+      <button class="ctl main" id="ctlPlay" aria-label="Play">▶</button>
+      <button class="ctl" id="ctlNext" aria-label="Next">⏭</button>
+      <span class="time" id="ctlTime">0:00</span>
+      <input type="range" id="ctlSeek" min="0" max="1000" value="0" aria-label="Seek">
+      <button class="ctl" id="ctlFull" aria-label="Full screen">⛶</button>
+    </div>
+    <div class="upnext">
+      <h3>आगे देखें</h3>
+      <div class="grid" id="upNext"></div>
+    </div>
+  </div>
+
+  <div id="lock" class="lock hidden">
+    <div class="lock-card">
+      <div class="moon">🌙</div>
+      <h2>आज का समय पूरा हुआ</h2>
+      <p>अब थोड़ा आराम करें। 🙏</p>
+      <button id="lockUnlock" class="pill">परिवार: खोलें</button>
+    </div>
+  </div>
+
+  <div id="pinModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="pinTitle">परिवार PIN</h3>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off" placeholder="••••">
+      <p class="err" id="pinErr"></p>
+      <div class="row">
+        <button id="pinCancel" class="pill">रद्द करें</button>
+        <button id="pinOk" class="pill primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="offline" class="offline hidden">📡 इंटरनेट नहीं है — वीडियो देखने के लिए इंटरनेट चालू करें</div>
+
+  <nav class="tabs">
+    <a href="#home" data-tab="home"><span>🏠</span>होम</a>
+    <a href="#reels" data-tab="reels"><span>🎬</span>रील्स</a>
+    <a href="#favs" data-tab="favs"><span>❤️</span>पसंदीदा</a>
+    <a href="#parent" data-tab="parent"><span>⚙️</span>सेटिंग</a>
+  </nav>
+
+  <script src="config.js"></script>
+  <script src="videos.js"></script>
+  <script src="feeds.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
