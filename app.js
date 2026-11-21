@@ -145,15 +145,16 @@
 
   // ── Home ────────────────────────────────────────────────────
   const SHELF_N = 16;
+  // Home = one row per type of bhakti; every row scrolls sideways forever.
+  // No buttons, no filters, no reading needed: just swipe a row and tap a picture.
+  const ROW_FIRST = 16, ROW_STEP = 12;
+  const rowShown = {}, rowQueue = {}, rowBusy = {}, rowObs = {};
+  let homeRendered = false;
   function renderHome() {
-    $('#catGrid').innerHTML = CATEGORIES.map((c) => {
-      const n = catVideos(c.id).filter(visible).length;
-      const label = '∞';
-      return `<a class="cat" href="#cat/${c.id}" style="background:${c.color}"><span class="e">${c.emoji}</span><span>${esc(c.hi)}<small>${esc(c.en)} · ${label}</small></span></a>`;
-    }).join('');
+    $('#catGrid').innerHTML = '';
     $('#shelves').innerHTML = CATEGORIES.map((c) => `<section class="shelf" data-shelf="${c.id}"></section>`).join('');
     CATEGORIES.forEach((c) => renderShelf(c.id));
-    if (!$('#shelves .card')) $('#shelves').innerHTML = `<div class="empty"><b>🙏</b>वीडियो लोड हो रहे हैं…</div>`;
+    homeRendered = true;
     warmHome();
   }
   function renderShelf(cid) {
@@ -161,10 +162,42 @@
     const c = catById[cid];
     lists['cat:' + cid] = catVideos(cid);
     const list = ctxList('cat:' + cid);
-    if (!list.length) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div class="shelf-head"><h2><i style="background:${c.color}"></i>${esc(c.hi)}</h2><a href="#cat/${cid}">सब देखें ›</a></div>
-      <div class="row">${list.slice(0, SHELF_N).map((v) => card(v, 'cat:' + cid)).join('')}
-      <a class="card more-card" href="#cat/${cid}" style="--c:${c.color}"><span>${c.emoji}</span>सब देखें<br>और वीडियो ›</a></div>`;
+    rowShown[cid] = new Set(list.slice(0, ROW_FIRST).map((v) => v.id));
+    rowQueue[cid] = list.slice(ROW_FIRST);
+    el.innerHTML = `<div class="shelf-head"><h2><span class="sh-emoji" style="background:${c.color}">${c.emoji}</span>${esc(c.hi)}</h2></div>
+      <div class="row" data-row="${cid}">${list.slice(0, ROW_FIRST).map((v) => card(v, 'cat:' + cid)).join('')}
+      <div class="row-sentinel" aria-hidden="true"><span class="spinner"></span></div></div>`;
+    const row = el.querySelector('.row'), sen = row.querySelector('.row-sentinel');
+    if (rowObs[cid]) rowObs[cid].disconnect();
+    rowObs[cid] = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) loadMoreRow(cid); },
+      { root: row, rootMargin: '0px 900px 0px 0px' });
+    rowObs[cid].observe(sen);
+  }
+  async function loadMoreRow(cid) {
+    if (rowBusy[cid]) return;
+    const row = document.querySelector(`[data-row="${cid}"]`); if (!row) return;
+    const sen = row.querySelector('.row-sentinel'); if (!sen) return;
+    rowBusy[cid] = true;
+    let added = 0;
+    try {
+      let batch = (rowQueue[cid] || []).splice(0, ROW_STEP).filter((v) => visible(v) && !rowShown[cid].has(v.id));
+      if (!batch.length) {
+        const got = register(await F.more('cat:' + cid, F.sourcesFor(cid), 'main', { want: ROW_STEP, skip: skipSet(), cat: cid }));
+        lists['cat:' + cid] = catVideos(cid);
+        batch = got.filter((v) => visible(v) && !rowShown[cid].has(v.id));
+      }
+      batch.forEach((v) => rowShown[cid].add(v.id));
+      if (batch.length) sen.insertAdjacentHTML('beforebegin', batch.map((v) => card(v, 'cat:' + cid)).join(''));
+      added = batch.length;
+      if (!added && !(rowQueue[cid] || []).length && F.exhausted('cat:' + cid, F.sourcesFor(cid).length)) {
+        sen.remove();
+        if (!row.querySelector('.card')) row.closest('.shelf').innerHTML = '';
+        return;
+      }
+    } catch { /* network hiccup: try again on next swipe */ }
+    finally { rowBusy[cid] = false; }
+    // still at the end of the row? keep filling
+    if (rowObs[cid] && sen.isConnected) { rowObs[cid].unobserve(sen); rowObs[cid].observe(sen); }
   }
   let warming = false;
   async function warmHome() {
@@ -172,9 +205,9 @@
     warming = true;
     try {
       for (const c of CATEGORIES) {
-        if (F.cached('cat:' + c.id).length >= 8) continue;
-        const got = register(await F.more('cat:' + c.id, F.sourcesFor(c.id), 'main', { want: 12, skip: skipSet(), cat: c.id }));
-        if (got.length && currentView === 'home') renderShelf(c.id);
+        const row = document.querySelector(`[data-row="${c.id}"]`);
+        if (row && row.querySelectorAll('.card').length >= 8) continue;
+        await loadMoreRow(c.id);
       }
     } finally { warming = false; }
   }
@@ -250,8 +283,11 @@
     $('.top').classList.toggle('hidden', name === 'reels' || name === 'parent');
     document.body.classList.toggle('reels-open', name === 'reels');
   }
+  let lastRoute = '';
   function route() {
     const h = location.hash.slice(1) || 'home';
+    const fromPlay = !$('#player').classList.contains('hidden'); // player overlay was open
+    lastRoute = h.split('/')[0];
     const i = h.indexOf('/');
     const name = i < 0 ? h : h.slice(0, i);
     const arg = i < 0 ? '' : decodeURIComponent(h.slice(i + 1));
@@ -265,7 +301,10 @@
       case 'reels': showView('reels'); openReels(arg); break;
       case 'parent': showView('parent'); renderParent(); break;
       case 'play': break;
-      default: showView('home'); renderHome();
+      default:
+        showView('home');
+        if (fromPlay && homeRendered) return; // keep rows and scroll positions as they were
+        renderHome();
     }
     if (name !== 'play') window.scrollTo(0, 0);
   }
@@ -530,6 +569,10 @@
     feed.scrollTop = i * reelH();
     reelIdx = -1; userPaused = false;
     activateReel(i);
+    if (!store.get('reelHintSeen', false)) {
+      $('#reelHint').classList.remove('hidden');
+      setTimeout(() => $('#reelHint').classList.add('hidden'), 6000);
+    }
   }
   function positionLayer() {
     rafPending = false;
@@ -551,6 +594,7 @@
       return;
     }
     if (overLimit()) { lockNow(); return; }
+    if (reelIdx >= 0 && i !== reelIdx) { store.set('reelHintSeen', true); $('#reelHint').classList.add('hidden'); }
     reelIdx = i; userPaused = false;
     const v = reelList[i];
     layer.classList.remove('show');            // instant: the card's thumbnail shows while loading

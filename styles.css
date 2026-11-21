@@ -326,3 +326,22 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .card .title { font-size: 18px; }
   .ctl { width: 50px; height: 50px; }
 }
+
+/* ── Home: rows only, sideways infinite scroll ─────────────── */
+.cats { display: none !important; }
+.shelf { margin-bottom: 22px; }
+.shelf-head { margin-bottom: 10px; }
+.shelf-head h2 { font-size: 24px; gap: 10px; }
+.sh-emoji { width: 46px; height: 46px; border-radius: 14px; display: inline-grid; place-items: center; font-size: 28px; flex: none; }
+.row { scroll-snap-type: x proximity; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; padding-bottom: 10px; }
+.row-sentinel { flex: none; width: 90px; display: grid; place-items: center; scroll-snap-align: none; }
+.row .card { scroll-snap-align: start; }
+@media (max-width: 560px) { .row { grid-auto-columns: 84%; } }
+.row { display: flex; gap: 12px; }
+.row .card { flex: 0 0 260px; }
+@media (max-width: 560px) { .row .card { flex: 0 0 84%; } }
+/* Reels first-time hint */
+.reel-hint { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center;
+  gap: 4px; color: #fff; font-weight: 800; font-size: 22px; text-shadow: 0 2px 8px rgba(0,0,0,.7); pointer-events: none; }
+.reel-hint b { font-size: 54px; animation: hintUp 1.2s ease-in-out infinite; }
+@keyframes hintUp { 0%, 100% { transform: translateY(14px); opacity: .5; } 50% { transform: translateY(-14px); opacity: 1; } }
