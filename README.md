@@ -1,5 +1,7 @@
 # भक्ति ट्यूब · Bhakti Tube
 
+🔗 **Live app:** [https://nitesh123-nits.github.io/Bhaktitube/](https://nitesh123-nits.github.io/Bhaktitube/) · installable as a PWA (open it on your phone → *Add to Home screen*)
+
 A simple, safe **bhakti video PWA for elders**: satsang, pravachan, katha, bhajan, aarti, Ramayan and lok-bhakti. Everything is in one place with big text and big buttons, and only trusted bhakti channels are shown.
 
 ## Home: one feed, like YouTube
