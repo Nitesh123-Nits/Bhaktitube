@@ -426,7 +426,7 @@
         const l = raw ? detectLang(raw, chLang, src.lang) : (src.lang || (chLang === 'hi' ? 'hi' : 'en'));
         if (src.lang && l !== src.lang) return;
         seen.add(id);
-        out.push({ id, t: raw ? cleanTitle(raw) : (label ? '▶ ' + label : '▶ Learning video'), c: opts.cat || '', l, lv: 'all', by: tt?.a || label || '', reel: kind === 'reel', api: 1 });
+        out.push({ id, t: raw ? cleanTitle(raw) : (label ? '▶ ' + label : '▶ भक्ति वीडियो'), c: opts.cat || '', l, lv: 'all', by: tt?.a || label || '', reel: kind === 'reel', api: 1 });
       });
     }
     saveTitles();

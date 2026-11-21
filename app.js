@@ -145,71 +145,57 @@
 
   // ── Home ────────────────────────────────────────────────────
   const SHELF_N = 16;
-  // Home = one row per type of bhakti; every row scrolls sideways forever.
-  // No buttons, no filters, no reading needed: just swipe a row and tap a picture.
-  const ROW_FIRST = 16, ROW_STEP = 12;
-  const rowShown = {}, rowQueue = {}, rowBusy = {}, rowObs = {};
-  let homeRendered = false;
+  // Home = ONE feed, like YouTube: everything mixed, scroll down forever. No categories.
+  const FEED_FIRST = 20, FEED_STEP = 12;
+  let homeShown = new Set(), homeQueue = [], homeBusy = false, homeRR = 0, homeRendered = false;
+  function mixedList() {
+    // round-robin across all types so the feed is varied (satsang, bhajan, katha, aarti…)
+    const per = CATEGORIES.map((c) => catVideos(c.id).filter(visible));
+    const out = [], seen = new Set();
+    for (let i = 0; per.some((l) => i < l.length); i++) {
+      per.forEach((l) => { const v = l[i]; if (v && !seen.has(v.id)) { seen.add(v.id); out.push(v); } });
+    }
+    return out;
+  }
   function renderHome() {
     $('#catGrid').innerHTML = '';
-    $('#shelves').innerHTML = CATEGORIES.map((c) => `<section class="shelf" data-shelf="${c.id}"></section>`).join('');
-    CATEGORIES.forEach((c) => renderShelf(c.id));
+    const all = mixedList();
+    const first = all.slice(0, FEED_FIRST);
+    homeShown = new Set(first.map((v) => v.id));
+    homeQueue = all.slice(FEED_FIRST);
+    lists.home = all;
+    $('#shelves').innerHTML = `<div class="grid feed" id="homeFeed">${first.map((v) => card(v, 'home')).join('')}</div>
+      <div class="sentinel" id="homeSentinel"></div>`;
+    const sen = $('#homeSentinel');
+    setSentinel(sen, 'more');
+    attachSentinel(sen, loadMoreHome);
     homeRendered = true;
-    warmHome();
   }
-  function renderShelf(cid) {
-    const el = $(`[data-shelf="${cid}"]`); if (!el) return;
-    const c = catById[cid];
-    lists['cat:' + cid] = catVideos(cid);
-    const list = ctxList('cat:' + cid);
-    rowShown[cid] = new Set(list.slice(0, ROW_FIRST).map((v) => v.id));
-    rowQueue[cid] = list.slice(ROW_FIRST);
-    el.innerHTML = `<div class="shelf-head"><h2><span class="sh-emoji" style="background:${c.color}">${c.emoji}</span>${esc(c.hi)}</h2></div>
-      <div class="row" data-row="${cid}">${list.slice(0, ROW_FIRST).map((v) => card(v, 'cat:' + cid)).join('')}
-      <div class="row-sentinel" aria-hidden="true"><span class="spinner"></span></div></div>`;
-    const row = el.querySelector('.row'), sen = row.querySelector('.row-sentinel');
-    if (rowObs[cid]) rowObs[cid].disconnect();
-    rowObs[cid] = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) loadMoreRow(cid); },
-      { root: row, rootMargin: '0px 900px 0px 0px' });
-    rowObs[cid].observe(sen);
-  }
-  async function loadMoreRow(cid) {
-    if (rowBusy[cid]) return;
-    const row = document.querySelector(`[data-row="${cid}"]`); if (!row) return;
-    const sen = row.querySelector('.row-sentinel'); if (!sen) return;
-    rowBusy[cid] = true;
-    let added = 0;
+  async function loadMoreHome() {
+    if (homeBusy || currentView !== 'home') return;
+    const sen = $('#homeSentinel'); if (!sen) return;
+    homeBusy = true; setSentinel(sen, 'loading');
+    let batch = [];
     try {
-      let batch = (rowQueue[cid] || []).splice(0, ROW_STEP).filter((v) => visible(v) && !rowShown[cid].has(v.id));
-      if (!batch.length) {
-        const got = register(await F.more('cat:' + cid, F.sourcesFor(cid), 'main', { want: ROW_STEP, skip: skipSet(), cat: cid }));
-        lists['cat:' + cid] = catVideos(cid);
-        batch = got.filter((v) => visible(v) && !rowShown[cid].has(v.id));
+      batch = homeQueue.splice(0, FEED_STEP).filter((v) => visible(v) && !homeShown.has(v.id));
+      // queue empty → fetch more, rotating through every type of bhakti
+      for (let tries = 0; !batch.length && tries < CATEGORIES.length; tries++) {
+        const c = CATEGORIES[homeRR++ % CATEGORIES.length];
+        if (F.exhausted('cat:' + c.id, F.sourcesFor(c.id).length)) continue;
+        const got = register(await F.more('cat:' + c.id, F.sourcesFor(c.id), 'main', { want: FEED_STEP, skip: skipSet(), cat: c.id }));
+        batch = got.filter((v) => visible(v) && !homeShown.has(v.id));
       }
-      batch.forEach((v) => rowShown[cid].add(v.id));
-      if (batch.length) sen.insertAdjacentHTML('beforebegin', batch.map((v) => card(v, 'cat:' + cid)).join(''));
-      added = batch.length;
-      if (!added && !(rowQueue[cid] || []).length && F.exhausted('cat:' + cid, F.sourcesFor(cid).length)) {
-        sen.remove();
-        if (!row.querySelector('.card')) row.closest('.shelf').innerHTML = '';
-        return;
+      if (batch.length) {
+        batch.forEach((v) => homeShown.add(v.id));
+        lists.home = [...(lists.home || []), ...batch];
+        $('#homeFeed').insertAdjacentHTML('beforeend', batch.map((v) => card(v, 'home')).join(''));
       }
-    } catch { /* network hiccup: try again on next swipe */ }
-    finally { rowBusy[cid] = false; }
-    // still at the end of the row? keep filling
-    if (rowObs[cid] && sen.isConnected) { rowObs[cid].unobserve(sen); rowObs[cid].observe(sen); }
-  }
-  let warming = false;
-  async function warmHome() {
-    if (warming) return;
-    warming = true;
-    try {
-      for (const c of CATEGORIES) {
-        const row = document.querySelector(`[data-row="${c.id}"]`);
-        if (row && row.querySelectorAll('.card').length >= 8) continue;
-        await loadMoreRow(c.id);
-      }
-    } finally { warming = false; }
+    } catch { /* network hiccup: next scroll retries */ }
+    finally { homeBusy = false; }
+    const allDone = !homeQueue.length && CATEGORIES.every((c) => F.exhausted('cat:' + c.id, F.sourcesFor(c.id).length));
+    if (allDone && !batch.length) { setSentinel(sen, 'end'); loaders.delete(sen); return; }
+    setSentinel(sen, 'more');
+    io.unobserve(sen); io.observe(sen); // still near the bottom? keep filling
   }
 
   // ── Category (infinite) ─────────────────────────────────────
@@ -350,6 +336,7 @@
   });
 
   // ── main player ─────────────────────────────────────────────
+  let savedScrollY = 0;
   let main = null, mainReady = false, cur = { id: null, ctx: null }, progT = null, seeking = false;
   const P = { player: $('#player'), poster: $('#poster'), posterImg: $('#posterImg'), end: $('#endcard'), play: $('#ctlPlay'), seek: $('#ctlSeek'), time: $('#ctlTime') };
 
@@ -365,6 +352,11 @@
   }
   // Keep the queue growing when watching near the end of an infinite section
   async function topUpQueue() {
+    if (cur.ctx === 'home') {
+      const q = queue(), i = q.findIndex((v) => v.id === cur.id);
+      if (q.length - i <= 5) { await loadMoreHome(); renderUpNext(); }
+      return;
+    }
     if (!cur.ctx || !cur.ctx.startsWith('cat:')) return;
     const q = queue(), i = q.findIndex((v) => v.id === cur.id);
     if (q.length - i > 5) return;
@@ -380,6 +372,7 @@
     cur = { id, ctx: ctx || 'cat:' + v.c };
     if (!lists[cur.ctx]) lists[cur.ctx] = catVideos(v.c);
     const alreadyOpen = !P.player.classList.contains('hidden');
+    if (!alreadyOpen) savedScrollY = window.scrollY;
     if (location.hash !== '#play/' + id) history[alreadyOpen ? 'replaceState' : 'pushState'](null, '', '#play/' + id);
     P.player.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -507,6 +500,8 @@
     P.player.classList.remove('fs');
     P.player.classList.add('hidden');
     document.body.style.overflow = '';
+    const y = savedScrollY;
+    window.scrollTo(0, y); requestAnimationFrame(() => window.scrollTo(0, y));
   }
   function closePlayer() { history.back(); }
 

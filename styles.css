@@ -345,3 +345,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   gap: 4px; color: #fff; font-weight: 800; font-size: 22px; text-shadow: 0 2px 8px rgba(0,0,0,.7); pointer-events: none; }
 .reel-hint b { font-size: 54px; animation: hintUp 1.2s ease-in-out infinite; }
 @keyframes hintUp { 0%, 100% { transform: translateY(14px); opacity: .5; } 50% { transform: translateY(-14px); opacity: 1; } }
+
+/* ── Home: one YouTube-style vertical feed ─────────────────── */
+.feed { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+@media (max-width: 560px) { .feed { grid-template-columns: 1fr; gap: 16px; } }

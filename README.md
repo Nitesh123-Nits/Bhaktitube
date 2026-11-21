@@ -2,8 +2,8 @@
 
 A simple, safe **bhakti video PWA for elders**: satsang, pravachan, katha, bhajan, aarti, Ramayan and lok-bhakti. Everything is in one place with big text and big buttons, and only trusted bhakti channels are shown.
 
-## Sections
-सत्संग · प्रवचन · कथा (भागवत / राम / शिव महापुराण) · भजन · राधे कृष्ण · राम · हनुमान · शिव · माता रानी · आरती · चालीसा · मंत्र · रामायण · छठ / लोक भक्ति · **रील्स**
+## Home: one feed, like YouTube
+No categories to choose. Home is a single vertical feed that mixes everything (सत्संग, प्रवचन, कथा, भजन, राधे कृष्ण, राम · हनुमान, शिव, माता रानी, आरती · चालीसा, रामायण, छठ / लोक भक्ति) and keeps loading as you scroll down. **Reels** are in their own tab.
 
 ## Trusted channels
 Premanand Ji Maharaj, Aniruddhacharya Ji (+ Shorts, Gauri Gopal Ashram), Jaya Kishori Ji, Devkinandan Thakur Ji, Indresh Upadhyay Ji (BhaktiPath), Pt. Pradeep Mishra Ji, Morari Bapu, T-Series Bhakti Sagar, Tilak (Ramanand Sagar Ramayan), Satsang TV, Anup Jalota and Sharda Sinha, plus hand-picked bhajan, Hanuman Chalisa and Ramayan playlists. Family members can add more channels in Settings.
