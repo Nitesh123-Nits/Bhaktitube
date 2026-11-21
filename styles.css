@@ -349,3 +349,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* ── Home: one YouTube-style vertical feed ─────────────────── */
 .feed { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 @media (max-width: 560px) { .feed { grid-template-columns: 1fr; gap: 16px; } }
+
+/* Only two tabs: होम and रील्स */
+.tabs { grid-template-columns: repeat(2, 1fr); }
+.tabs a { font-size: 19px; }
+.tabs a span { font-size: 32px; }

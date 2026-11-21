@@ -13,7 +13,7 @@ Premanand Ji Maharaj, Aniruddhacharya Ji (+ Shorts, Gauri Gopal Ashram), Jaya Ki
 - **Blocklist** on every title: controversy, विवाद, exposed, politics, news, debate, "vs", reaction, DJ remix, vulgar or "hot" content, comedy and horror.
 - **Unlimited** sections and Reels in free mode (no setup). An optional YouTube API key makes loading faster and more complete.
 - **Autoplay on** by default, so bhajans and satsang keep playing one after another.
-- **🚫 Block** any video while it plays (family PIN), and it never shows again.
+- **Only two tabs: होम and रील्स.** No favourites or settings for the user. The family settings page is still reachable for you at `…/Bhaktitube/#parent`.
 - Big Hindi labels, 19 px+ text, single-column cards on phones, large controls.
 
 ## Deploy (GitHub Pages)

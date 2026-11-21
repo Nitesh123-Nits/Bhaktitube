@@ -68,7 +68,7 @@
       <div id="reelLayer" class="reel-layer"><div id="ytReel"></div></div>
       <div id="reelUI" class="reel-ui">
         <div class="reel-meta"><span id="reelLang" class="badge"></span><h2 id="reelTitle"></h2></div>
-        <button id="reelFav" class="reel-btn" aria-label="Favourite">🤍</button>
+        <button id="reelFav" class="reel-btn hidden" aria-label="Favourite">🤍</button>
         <div id="reelPaused" class="reel-paused hidden">▶</div>
         <div id="reelHint" class="reel-hint hidden"><b>👆</b>ऊपर स्वाइप करें</div>
       </div>
@@ -85,8 +85,8 @@
     <div class="pl-top">
       <button class="back" id="plBack" aria-label="Back">←</button>
       <h2 id="plTitle"></h2>
-      <button class="icon-btn small" id="plBlock" aria-label="ब्लॉक करें (परिवार)" title="ब्लॉक करें (परिवार)">🚫</button>
-      <button class="icon-btn" id="plFav" aria-label="Favourite">🤍</button>
+      <button class="icon-btn small hidden" id="plBlock" aria-label="ब्लॉक करें (परिवार)" title="ब्लॉक करें (परिवार)">🚫</button>
+      <button class="icon-btn hidden" id="plFav" aria-label="Favourite">🤍</button>
     </div>
     <div class="stage" id="stage">
       <div id="ytMain"></div>
@@ -145,8 +145,6 @@
   <nav class="tabs">
     <a href="#home" data-tab="home"><span>🏠</span>होम</a>
     <a href="#reels" data-tab="reels"><span>🎬</span>रील्स</a>
-    <a href="#favs" data-tab="favs"><span>❤️</span>पसंदीदा</a>
-    <a href="#parent" data-tab="parent"><span>⚙️</span>सेटिंग</a>
   </nav>
 
   <script src="config.js"></script>
