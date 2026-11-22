@@ -350,7 +350,89 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .feed { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 @media (max-width: 560px) { .feed { grid-template-columns: 1fr; gap: 16px; } }
 
-/* Only two tabs: होम and रील्स */
-.tabs { grid-template-columns: repeat(2, 1fr); }
+/* Three tabs: होम, रील्स, पूजा */
+.tabs { grid-template-columns: repeat(3, 1fr); }
 .tabs a { font-size: 19px; }
 .tabs a span { font-size: 32px; }
+
+/* ── पूजा (Pooja) ───────────────────────────────────── */
+#view-pooja { padding-bottom: 24px; }
+.mandir { position: relative; overflow: hidden; margin: 4px 0 16px; border-radius: 24px; min-height: 340px;
+  background: radial-gradient(ellipse at 50% 30%, #7a2a0c 0%, #4a1606 55%, #2a0b03 100%); border: 3px solid #c8891f;
+  box-shadow: inset 0 0 40px rgba(0,0,0,.45); transition: background .6s; }
+.garland { text-align: center; font-size: 22px; letter-spacing: 2px; padding-top: 6px; white-space: nowrap; overflow: hidden; }
+.om-wrap { position: relative; width: 150px; height: 150px; margin: 6px auto 0; display: grid; place-items: center; }
+.halo { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255,196,77,.55), rgba(255,140,0,.1) 60%, transparent 72%); animation: halo 4s ease-in-out infinite; }
+.om { position: relative; font-size: 96px; font-weight: 800; color: #ffcf5a; text-shadow: 0 0 18px rgba(255,170,40,.8); line-height: 1; }
+@keyframes halo { 50% { transform: scale(1.08); opacity: .8; } }
+.altar-row { display: flex; justify-content: space-around; align-items: flex-end; padding: 6px 12px 18px; }
+/* diya */
+.diya { position: relative; width: 92px; height: 80px; cursor: pointer; }
+.diya .bowl { position: absolute; bottom: 0; left: 6px; width: 80px; height: 34px; background: linear-gradient(#e0892a, #9c4a10); border-radius: 6px 6px 50px 50px / 6px 6px 40px 40px; box-shadow: 0 4px 10px rgba(0,0,0,.4); }
+.diya .bowl::before { content: ''; position: absolute; top: -5px; left: 4px; right: 4px; height: 10px; border-radius: 50%; background: #5a2a08; }
+.diya .flame { position: absolute; left: 50%; bottom: 30px; width: 20px; height: 40px; margin-left: -10px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: radial-gradient(ellipse at 50% 75%, #fff8d0 0%, #ffd23f 35%, #ff7b00 75%, transparent 100%); opacity: 0; transform: scale(.2); transform-origin: 50% 100%; transition: opacity .4s, transform .4s; filter: drop-shadow(0 0 10px #ffb02e); }
+.diya.lit .flame { opacity: 1; transform: scale(1); animation: flicker 1.4s ease-in-out infinite; }
+.diya.lit::after { content: ''; position: absolute; left: 50%; bottom: 40px; width: 160px; height: 160px; margin-left: -80px; border-radius: 50%; background: radial-gradient(circle, rgba(255,190,60,.35), transparent 65%); pointer-events: none; }
+@keyframes flicker { 0%,100% { transform: scale(1) rotate(-2deg); } 33% { transform: scale(1.06,.94) rotate(2deg); } 66% { transform: scale(.95,1.07) rotate(-1deg); } }
+/* agarbatti */
+.agarbatti { position: relative; width: 70px; height: 110px; cursor: pointer; }
+.agarbatti::before { content: ''; position: absolute; bottom: 0; left: 15px; width: 40px; height: 16px; border-radius: 6px; background: linear-gradient(#c9a227, #8a6a12); }
+.agarbatti .stick { position: absolute; bottom: 14px; left: 34px; width: 3px; height: 80px; background: linear-gradient(#3b1a08 70%, #a0522d); border-radius: 2px; transform-origin: bottom; }
+.agarbatti .s2 { transform: rotate(-12deg); } .agarbatti .s3 { transform: rotate(12deg); }
+.agarbatti .stick::before { content: ''; position: absolute; top: -3px; left: -1.5px; width: 6px; height: 6px; border-radius: 50%; background: #444; transition: background .3s, box-shadow .3s; }
+.agarbatti.lit .stick::before { background: #ff5a1a; box-shadow: 0 0 8px 2px #ff8a3a; animation: ember 1.6s infinite; }
+@keyframes ember { 50% { background: #ffae42; } }
+.smoke { position: absolute; left: 22px; bottom: 96px; width: 30px; height: 120px; pointer-events: none; }
+.smoke i { position: absolute; bottom: 0; left: 10px; width: 12px; height: 12px; border-radius: 50%; background: rgba(230,230,230,.5); filter: blur(4px); opacity: 0; }
+.agarbatti.lit .smoke i { animation: smoke 4s linear infinite; }
+.smoke i:nth-child(2) { animation-delay: .8s !important; } .smoke i:nth-child(3) { animation-delay: 1.6s !important; }
+.smoke i:nth-child(4) { animation-delay: 2.4s !important; } .smoke i:nth-child(5) { animation-delay: 3.2s !important; }
+@keyframes smoke { 0% { opacity: 0; transform: translate(0,0) scale(.6); } 15% { opacity: .7; } 50% { transform: translate(-10px,-60px) scale(1.6); } 100% { opacity: 0; transform: translate(10px,-120px) scale(2.6); } }
+/* ghanti */
+.bellwrap { width: 70px; height: 90px; display: grid; place-items: end center; }
+.ghanti { font-size: 60px; cursor: pointer; transform-origin: 50% 0; filter: drop-shadow(0 0 8px rgba(255,200,60,.5)); }
+.ghanti.swing { animation: swing .9s ease-out; }
+@keyframes swing { 15% { transform: rotate(22deg); } 35% { transform: rotate(-18deg); } 55% { transform: rotate(12deg); } 75% { transform: rotate(-6deg); } 100% { transform: rotate(0); } }
+/* flowers */
+.petals { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.petals span { position: absolute; top: -40px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(420px) rotate(320deg); opacity: .9; } }
+/* aarti thali */
+.thali { position: absolute; left: 50%; top: 96px; width: 0; height: 0; z-index: 2; opacity: 0; transition: opacity .5s; pointer-events: none; }
+.thali .plate { position: absolute; width: 64px; height: 64px; margin: -32px; display: grid; place-items: center; font-size: 34px; border-radius: 50%;
+  background: radial-gradient(circle, #ffe08a, #c8891f 70%); box-shadow: 0 0 22px 6px rgba(255,180,50,.7); }
+.mandir.aarti { background: radial-gradient(ellipse at 50% 30%, #a2400f 0%, #5e1c07 55%, #2a0b03 100%); }
+.mandir.aarti .thali { opacity: 1; animation: aarti 3.6s linear infinite; }
+@keyframes aarti { from { transform: rotate(0) translateX(105px) rotate(0); } to { transform: rotate(360deg) translateX(105px) rotate(-360deg); } }
+/* buttons */
+.pj-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.pj-btn { display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 10px 14px; border-radius: var(--r); border: 2px solid var(--line);
+  background: var(--paper); color: var(--ink); font: inherit; font-size: 20px; font-weight: 800; text-align: left; cursor: pointer; }
+.pj-btn b { font-weight: 800; }
+.pj-btn span { font-size: 34px; line-height: 1; }
+.pj-btn:active { transform: scale(.97); }
+.pj-btn.on { background: #FFE2B8; border-color: var(--accent); }
+.pj-btn.big, .pj-btn[data-act="flowers"] { grid-column: 1 / -1; }
+.pj-btn.big { grid-column: 1 / -1; justify-content: center; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: 24px; min-height: 84px; }
+.pj-btn.big.on { background: #B23A48; border-color: #B23A48; }
+.pj-btn:focus-visible, .pj-song:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* songs */
+.pj-h { font-size: 24px; margin: 22px 2px 10px; }
+.pj-songs { display: grid; gap: 10px; }
+.pj-song { display: flex; align-items: center; gap: 14px; padding: 12px 14px; min-height: 76px; border-radius: var(--r); border: 2px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.pj-song .e { font-size: 34px; }
+.pj-song .t { flex: 1; font-size: 21px; font-weight: 800; }
+.pj-song small { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
+.pj-song .play { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 20px; }
+.pj-song.on { border-color: var(--accent); background: #FFE2B8; }
+.pj-player { position: sticky; top: 8px; z-index: 5; margin-top: 16px; border-radius: var(--r); overflow: hidden; background: #000; border: 3px solid var(--accent); }
+.pj-video { position: relative; aspect-ratio: 16 / 9; }
+.pj-video iframe, .pj-video > div { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pj-shield { position: absolute; inset: 0; z-index: 2; }
+.pj-ctrl { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--paper); }
+.pj-ctrl b { flex: 1; font-size: 18px; }
+.pj-ctrl button { width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 22px; cursor: pointer; }
+.pj-ctrl #pjClose { background: var(--muted); }
+.pj-tip { margin: 18px 4px 0; color: var(--muted); font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .halo, .diya.lit .flame, .mandir.aarti .thali { animation: none; } }

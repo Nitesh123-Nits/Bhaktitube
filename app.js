@@ -280,12 +280,14 @@
     if (name !== 'play') closePlayerUI();
     if (name !== 'reels') pauseReel();
     if (name !== 'parent') state.parentOpen = false;
+    if (name !== 'pooja') window.BT_POOJA?.close();
     if (name !== 'play') currentArg = arg;
     switch (name) {
       case 'cat': showView('cat'); renderCat(arg); break;
       case 'favs': showView('favs'); renderFavs(); break;
       case 'reels': showView('reels'); openReels(arg); break;
       case 'parent': showView('parent'); renderParent(); break;
+      case 'pooja': showView('pooja'); window.BT_POOJA?.open(); break;
       case 'play': break;
       default:
         showView('home');
