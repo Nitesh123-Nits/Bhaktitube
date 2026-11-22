@@ -21,62 +21,131 @@
     { t: 'श्री राम स्तुति', s: 'Shri Ramchandra Kripalu', e: '🏹', ids: ['_nGygyx1UJk', '3lRt8gUSPB0', 'EiBdfBciDA0'] },
   ];
 
-  // ── sound: temple bell (ghanti) and conch (shankh), synthesised ─────────────
+  // ── sound ────────────────────────────────────────────────────────────────────
+  // If real recordings are placed at sounds/ghanti.mp3 and sounds/shankh.mp3 they are used;
+  // otherwise the bell and conch are synthesised (Web Audio — works offline, no files needed).
   let ctx = null, master = null;
+  const samples = {};
   function audio() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
-      master = ctx.createGain(); master.gain.value = 0.9;
-      const comp = ctx.createDynamicsCompressor(); // keeps many bells from clipping
-      master.connect(comp).connect(ctx.destination);
+      setup(ctx, ctx.destination);
+      ['ghanti', 'shankh'].forEach((k) => fetch(`sounds/${k}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+        .then((b) => ctx.decodeAudioData(b)).then((buf) => { samples[k] = buf; }).catch(() => {}));
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended' && !(window.OfflineAudioContext && ctx instanceof OfflineAudioContext)) ctx.resume();
     return ctx;
   }
-  // A brass bell: inharmonic partials that ring and fade at different speeds, plus a short metallic strike.
-  function bell(base = 620, vol = 0.6) {
-    const ac = audio(); if (!ac) return;
-    const now = ac.currentTime;
-    const partials = [[0.5, 0.35, 4.5], [1, 1, 3.6], [1.183, 0.5, 2.8], [1.506, 0.45, 2.4], [2, 0.32, 1.9], [2.514, 0.22, 1.5], [2.662, 0.2, 1.3], [3.011, 0.14, 1.0], [4.166, 0.1, 0.7]];
-    partials.forEach(([ratio, amp, decay]) => {
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'sine';
-      o.frequency.value = base * ratio * (1 + (Math.random() - 0.5) * 0.004);
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.exponentialRampToValueAtTime(amp * vol * 0.22, now + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + decay);
-      o.connect(g).connect(master); o.start(now); o.stop(now + decay + 0.05);
-    });
-    // strike: a tiny burst of filtered noise
-    const len = Math.floor(ac.sampleRate * 0.03), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const n = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = ac.createGain();
-    n.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = base * 3; bp.Q.value = 2; ng.gain.value = vol * 0.25;
-    n.connect(bp).connect(ng).connect(master); n.start(now);
+  function setup(ac, dest) {
+    // loud but clean: gain → compressor (acts as a limiter) → output
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.25;
+    master = ac.createGain(); master.gain.value = 1.6;
+    master.connect(comp).connect(dest);
+    // short "room" so sounds are not dry — a tiny feedback-delay reverb
+    const send = ac.createGain(); send.gain.value = 0.18;
+    const d1 = ac.createDelay(), d2 = ac.createDelay(), fb = ac.createGain(), lp = ac.createBiquadFilter();
+    d1.delayTime.value = 0.037; d2.delayTime.value = 0.053; fb.gain.value = 0.55; lp.type = 'lowpass'; lp.frequency.value = 4500;
+    send.connect(d1).connect(d2).connect(lp).connect(fb).connect(d1); lp.connect(comp);
+    master.reverb = send;
   }
-  // A conch: a reedy low tone that swells, holds and fades, with a gentle rise in pitch and vibrato.
-  function shankh(dur = 2.6) {
-    const ac = audio(); if (!ac) return;
-    const now = ac.currentTime, f = 233;
-    const out = ac.createGain(), lp = ac.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.setValueAtTime(700, now); lp.frequency.linearRampToValueAtTime(1800, now + 0.6); lp.Q.value = 1.2;
-    out.gain.setValueAtTime(0.0001, now);
-    out.gain.exponentialRampToValueAtTime(0.32, now + 0.45);
-    out.gain.setValueAtTime(0.32, now + dur - 0.7);
-    out.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    lp.connect(out).connect(master);
-    const vib = ac.createOscillator(), vibG = ac.createGain();
-    vib.frequency.value = 5.2; vibG.gain.value = 2.2; vib.connect(vibG);
-    [[1, 'sawtooth', 0.55], [2, 'triangle', 0.35], [3, 'sine', 0.15]].forEach(([h, type, amp]) => {
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = type; o.frequency.setValueAtTime(f * h * 0.97, now); o.frequency.linearRampToValueAtTime(f * h, now + 0.5);
-      vibG.connect(o.frequency); g.gain.value = amp;
-      o.connect(g).connect(lp); o.start(now); o.stop(now + dur + 0.05);
-    });
-    vib.start(now); vib.stop(now + dur + 0.05);
+  function playSample(k, vol = 1) {
+    const ac = audio(); if (!ac || !samples[k]) return false;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = samples[k]; g.gain.value = vol; src.connect(g).connect(master); src.start();
+    return true;
   }
+  const noiseBuf = (ac, sec) => {
+    const len = Math.floor(ac.sampleRate * sec), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  };
+
+  // Ghanti: a small brass puja bell. Bright partials (~1.1 kHz fundamental), each split into a slightly
+  // detuned pair so the ring "shimmers" (beats) like real brass; a hard metallic clapper click on top.
+  function strike(ac, t, base, vol) {
+    const P = [ // [ratio, amp, decay s]
+      [1, 1, 2.6], [1.52, 0.55, 2.0], [2.06, 0.7, 1.6], [2.74, 0.45, 1.2], [3.42, 0.35, 0.9],
+      [4.18, 0.28, 0.7], [5.05, 0.2, 0.5], [6.2, 0.14, 0.35], [7.4, 0.1, 0.25],
+    ];
+    P.forEach(([r, amp, dec]) => {
+      [-1, 1].forEach((side) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = base * r * (1 + side * (0.0018 + r * 0.0004));
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(amp * vol * 0.16, t + 0.0015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+        o.connect(g).connect(master); g.connect(master.reverb); o.start(t); o.stop(t + dec + 0.05);
+      });
+    });
+    const n = ac.createBufferSource(), hp = ac.createBiquadFilter(), ng = ac.createGain();
+    n.buffer = noiseBuf(ac, 0.02); hp.type = 'highpass'; hp.frequency.value = 3000; ng.gain.value = vol * 0.6;
+    ng.gain.setValueAtTime(vol * 0.6, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
+    n.connect(hp).connect(ng).connect(master); n.start(t);
+  }
+  // One tap = the clapper hitting 3 times quickly, the way a ghanti is actually rung.
+  function bell(hits = 3, vol = 1) {
+    if (playSample('ghanti', vol)) return;
+    const ac = audio(); if (!ac) return;
+    const t0 = ac.currentTime + 0.01, base = 1080 + Math.random() * 60;
+    for (let i = 0; i < hits; i++) strike(ac, t0 + i * (0.13 + Math.random() * 0.03), base, vol * (i ? 0.85 : 1));
+  }
+
+  // Shankh: lip-buzz source (bright harmonic pulse) shaped by the shell's resonances, plus breath noise.
+  // Pitch scoops up at the start, wavers slightly while held, and drops as the breath runs out.
+  function shankh(dur = 3.2) {
+    if (playSample('shankh')) return;
+    const ac = audio(); if (!ac) return;
+    const t = ac.currentTime + 0.01, f = 330, end = t + dur;
+    // source waveform: harmonics falling ~1/n^0.7, odd ones a bit stronger (buzzy, horn-like)
+    const N = 40, re = new Float32Array(N + 1), im = new Float32Array(N + 1);
+    for (let n = 1; n <= N; n++) im[n] = (n % 2 ? 1 : 0.7) / Math.pow(n, 0.7);
+    const wave = ac.createPeriodicWave(re, im);
+    const osc = ac.createOscillator(); osc.setPeriodicWave(wave);
+    osc.frequency.setValueAtTime(f * 0.88, t);
+    osc.frequency.exponentialRampToValueAtTime(f, t + 0.28);
+    osc.frequency.setValueAtTime(f, end - 0.45);
+    osc.frequency.exponentialRampToValueAtTime(f * 0.9, end);
+    // wavering: slow vibrato + random drift
+    const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 4.6; vg.gain.value = f * 0.004; vib.connect(vg).connect(osc.frequency);
+    const drift = ac.createBufferSource(), dlp = ac.createBiquadFilter(), dg = ac.createGain();
+    drift.buffer = noiseBuf(ac, dur + 0.2); dlp.type = 'lowpass'; dlp.frequency.value = 3; dg.gain.value = f * 0.05;
+    drift.connect(dlp).connect(dg).connect(osc.frequency);
+    // brightness follows the breath: dull at the start, opens up as it gets loud
+    const bright = ac.createBiquadFilter(); bright.type = 'lowpass'; bright.Q.value = 0.8;
+    bright.frequency.setValueAtTime(500, t); bright.frequency.exponentialRampToValueAtTime(3800, t + 0.4);
+    bright.frequency.setValueAtTime(3800, end - 0.5); bright.frequency.exponentialRampToValueAtTime(700, end);
+    // a little growl
+    const shaper = ac.createWaveShaper(), curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(2.2 * x); }
+    shaper.curve = curve;
+    // shell resonances (formants)
+    const body = ac.createGain(); body.gain.value = 0.5;
+    const env = ac.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(0.5, t + 0.12);
+    env.gain.linearRampToValueAtTime(0.42, t + 0.4);
+    env.gain.setValueAtTime(0.42, end - 0.5);
+    env.gain.linearRampToValueAtTime(0, end);
+    osc.connect(shaper).connect(bright);
+    bright.connect(body);
+    [[680, 4, 0.9], [1250, 5, 0.6], [2600, 6, 0.35]].forEach(([fr, q, g]) => {
+      const bp = ac.createBiquadFilter(), bg = ac.createGain(); bp.type = 'bandpass'; bp.frequency.value = fr; bp.Q.value = q; bg.gain.value = g;
+      bright.connect(bp).connect(bg).connect(body);
+    });
+    body.connect(env);
+    // breath: noise around the formants, louder at the attack
+    const br = ac.createBufferSource(), bbp = ac.createBiquadFilter(), bgain = ac.createGain();
+    br.buffer = noiseBuf(ac, dur + 0.2); bbp.type = 'bandpass'; bbp.frequency.value = 1400; bbp.Q.value = 0.7;
+    bgain.gain.setValueAtTime(0, t); bgain.gain.linearRampToValueAtTime(0.09, t + 0.06);
+    bgain.gain.linearRampToValueAtTime(0.03, t + 0.5); bgain.gain.setValueAtTime(0.03, end - 0.4); bgain.gain.linearRampToValueAtTime(0, end);
+    br.connect(bbp).connect(bgain).connect(env);
+    env.connect(master); env.connect(master.reverb);
+    [osc, vib, drift, br].forEach((n) => { n.start(t); n.stop(end + 0.1); });
+  }
+  window.BT_SOUND = { bell, shankh, _use(ac) { ctx = ac; setup(ac, ac.destination); } }; // _use: offline rendering for tests
 
   // ── state & DOM ──────────────────────────────────────────────────────────────
   let built = false, root, aartiTimer = null, aartiStop = null, player = null, playerReady = false, cur = null, curIdx = 0;
@@ -129,7 +198,7 @@
 
   // ── actions ──────────────────────────────────────────────────────────────────
   function ring() {
-    bell(600 + Math.random() * 60);
+    bell(3);
     const g = $('#ghantiIcon'); g.classList.remove('swing'); void g.offsetWidth; g.classList.add('swing');
     navigator.vibrate?.(30);
   }
@@ -159,7 +228,7 @@
       box.appendChild(p);
       setTimeout(() => p.remove(), 4800);
     }
-    bell(780, 0.35);
+    bell(1, 0.5);
   }
   // Aarti: light the diya and agarbatti, circle the thali, ring the bell in rhythm (~45 s), shankh at start and end.
   function startAarti() {
@@ -167,13 +236,13 @@
     toggleDiya(true); toggleAgarbatti(true);
     $('#mandir').classList.add('aarti');
     setLabel('aarti', 'आरती रोकें', true);
-    shankh(2.4);
-    let n = 0;
-    aartiTimer = setInterval(() => { bell(n % 2 ? 640 : 600, 0.5); n++; }, 900);
-    aartiStop = setTimeout(() => { stopAarti(); shankh(2.2); flowers(); }, 45000);
+    shankh(3.2);
+    // after the shankh, the bell rings continuously, like a real aarti
+    aartiTimer = setTimeout(() => { aartiTimer = setInterval(() => bell(2, 0.8), 380); }, 3000);
+    aartiStop = setTimeout(() => { stopAarti(); shankh(3.2); flowers(); }, 45000);
   }
   function stopAarti() {
-    clearInterval(aartiTimer); clearTimeout(aartiStop); aartiTimer = aartiStop = null;
+    clearInterval(aartiTimer); clearTimeout(aartiTimer); clearTimeout(aartiStop); aartiTimer = aartiStop = null;
     $('#mandir')?.classList.remove('aarti');
     if (root) setLabel('aarti', 'आरती करें', false);
   }
