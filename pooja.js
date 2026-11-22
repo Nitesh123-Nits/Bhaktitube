@@ -9,16 +9,19 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
 
+  const whenYT = () => new Promise((res) => { const t = setInterval(() => { if (window.YT && YT.Player) { clearInterval(t); res(); } }, 150); });
+  // Pictures: public-domain Raja Ravi Varma paintings (Wikimedia Commons), shown as small thumbnails.
+  const godImg = (f) => `https://commons.wikimedia.org/wiki/Special:FilePath/${f}?width=200`;
   // Each aarti has backups: if a video is removed or blocked, the next one plays.
   const AARTIS = [
-    { t: 'हनुमान चालीसा', s: 'Hanuman Chalisa', e: '🚩', ids: ['AETFvQonfV8', 'ET1ctADiFfg', 'bIN52UbeGE4'] },
-    { t: 'ॐ जय जगदीश हरे', s: 'Om Jai Jagdish Hare', e: '🙏', ids: ['ILxQnzoy554', '9ehSskFl0HI', 'uOW2RRtJMp0'] },
-    { t: 'लक्ष्मी जी की आरती', s: 'Om Jai Lakshmi Mata', e: '🪷', ids: ['KWlcoLVz89g', 'SVj9Njkgpn8', 'zdZ67AM47u8'] },
-    { t: 'गणेश जी की आरती', s: 'Jai Ganesh Deva', e: '🐘', ids: ['Yuex2EnsGiY', 'mI83z5Se86s', 'hBxyStlsz2w'] },
-    { t: 'शिव जी की आरती', s: 'Om Jai Shiv Omkara', e: '🔱', ids: ['AHQrgIz0WGg', 'KM4r40jDaac', 'YTm7mM_ltG0'] },
-    { t: 'दुर्गा माँ की आरती', s: 'Ambe Tu Hai Jagdambe Kali', e: '🌺', ids: ['2RuB3sayguE', 'yergs8DU1ds', 'AD6eKACKhis'] },
-    { t: 'कुंज बिहारी की आरती', s: 'Aarti Kunj Bihari Ki', e: '🦚', ids: ['v8Hasz1MlHo', 'CApODbt6oFs', '_O0etszYEas'] },
-    { t: 'श्री राम स्तुति', s: 'Shri Ramchandra Kripalu', e: '🏹', ids: ['_nGygyx1UJk', '3lRt8gUSPB0', 'EiBdfBciDA0'] },
+    { t: 'हनुमान चालीसा', img: 'Hanuman_fetches_the_herb-bearing_mountain,_in_a_print_from_the_Ravi_Varma_Press,_1910%27s.jpg', s: 'Hanuman Chalisa', e: '🚩', ids: ['AETFvQonfV8', 'ET1ctADiFfg', 'bIN52UbeGE4'] },
+    { t: 'ॐ जय जगदीश हरे', img: 'Raja_Ravi_Varma,_Lord_Garuda.jpg', s: 'Om Jai Jagdish Hare', e: '🙏', ids: ['ILxQnzoy554', '9ehSskFl0HI', 'uOW2RRtJMp0'] },
+    { t: 'लक्ष्मी जी की आरती', img: 'Raja_Ravi_Varma,_Goddess_Lakshmi,_1896.jpg', s: 'Om Jai Lakshmi Mata', e: '🪷', ids: ['KWlcoLVz89g', 'SVj9Njkgpn8', 'zdZ67AM47u8'] },
+    { t: 'गणेश जी की आरती', img: 'Ganapati1.jpg', s: 'Jai Ganesh Deva', e: '🐘', ids: ['Yuex2EnsGiY', 'mI83z5Se86s', 'hBxyStlsz2w'] },
+    { t: 'शिव जी की आरती', img: 'Shiva_as_an_ascetic.jpg', s: 'Om Jai Shiv Omkara', e: '🔱', ids: ['AHQrgIz0WGg', 'KM4r40jDaac', 'YTm7mM_ltG0'] },
+    { t: 'दुर्गा माँ की आरती', img: 'Durga_by_Raja_Ravi_Varma.jpg', s: 'Ambe Tu Hai Jagdambe Kali', e: '🌺', ids: ['2RuB3sayguE', 'yergs8DU1ds', 'AD6eKACKhis'] },
+    { t: 'कुंज बिहारी की आरती', img: 'Radha_Madhavam.jpg', s: 'Aarti Kunj Bihari Ki', e: '🦚', ids: ['v8Hasz1MlHo', 'CApODbt6oFs', '_O0etszYEas'] },
+    { t: 'श्री राम स्तुति', img: 'Rama-Varuna.jpg', s: 'Shri Ramchandra Kripalu', e: '🏹', ids: ['_nGygyx1UJk', '3lRt8gUSPB0', 'EiBdfBciDA0'] },
   ];
 
   // ── sound ────────────────────────────────────────────────────────────────────
@@ -93,59 +96,48 @@
     for (let i = 0; i < hits; i++) strike(ac, t0 + i * (0.13 + Math.random() * 0.03), base, vol * (i ? 0.85 : 1));
   }
 
-  // Shankh: lip-buzz source (bright harmonic pulse) shaped by the shell's resonances, plus breath noise.
-  // Pitch scoops up at the start, wavers slightly while held, and drops as the breath runs out.
-  function shankh(dur = 3.2) {
-    if (playSample('shankh')) return;
-    const ac = audio(); if (!ac) return;
-    const t = ac.currentTime + 0.01, f = 330, end = t + dur;
-    // source waveform: harmonics falling ~1/n^0.7, odd ones a bit stronger (buzzy, horn-like)
-    const N = 40, re = new Float32Array(N + 1), im = new Float32Array(N + 1);
-    for (let n = 1; n <= N; n++) im[n] = (n % 2 ? 1 : 0.7) / Math.pow(n, 0.7);
-    const wave = ac.createPeriodicWave(re, im);
-    const osc = ac.createOscillator(); osc.setPeriodicWave(wave);
-    osc.frequency.setValueAtTime(f * 0.88, t);
-    osc.frequency.exponentialRampToValueAtTime(f, t + 0.28);
-    osc.frequency.setValueAtTime(f, end - 0.45);
-    osc.frequency.exponentialRampToValueAtTime(f * 0.9, end);
-    // wavering: slow vibrato + random drift
-    const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 4.6; vg.gain.value = f * 0.004; vib.connect(vg).connect(osc.frequency);
-    const drift = ac.createBufferSource(), dlp = ac.createBiquadFilter(), dg = ac.createGain();
-    drift.buffer = noiseBuf(ac, dur + 0.2); dlp.type = 'lowpass'; dlp.frequency.value = 3; dg.gain.value = f * 0.05;
-    drift.connect(dlp).connect(dg).connect(osc.frequency);
-    // brightness follows the breath: dull at the start, opens up as it gets loud
-    const bright = ac.createBiquadFilter(); bright.type = 'lowpass'; bright.Q.value = 0.8;
-    bright.frequency.setValueAtTime(500, t); bright.frequency.exponentialRampToValueAtTime(3800, t + 0.4);
-    bright.frequency.setValueAtTime(3800, end - 0.5); bright.frequency.exponentialRampToValueAtTime(700, end);
-    // a little growl
-    const shaper = ac.createWaveShaper(), curve = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(2.2 * x); }
-    shaper.curve = curve;
-    // shell resonances (formants)
-    const body = ac.createGain(); body.gain.value = 0.5;
-    const env = ac.createGain();
-    env.gain.setValueAtTime(0, t);
-    env.gain.linearRampToValueAtTime(0.5, t + 0.12);
-    env.gain.linearRampToValueAtTime(0.42, t + 0.4);
-    env.gain.setValueAtTime(0.42, end - 0.5);
-    env.gain.linearRampToValueAtTime(0, end);
-    osc.connect(shaper).connect(bright);
-    bright.connect(body);
-    [[680, 4, 0.9], [1250, 5, 0.6], [2600, 6, 0.35]].forEach(([fr, q, g]) => {
-      const bp = ac.createBiquadFilter(), bg = ac.createGain(); bp.type = 'bandpass'; bp.frequency.value = fr; bp.Q.value = q; bg.gain.value = g;
-      bright.connect(bp).connect(bg).connect(body);
+  // Shankh: a real recording, played from YouTube in a tiny hidden player (fades out after a few seconds).
+  // Backups in order if one is removed. Offline → a short message instead.
+  const SHANKH = [
+    { id: 'uKGcsdS45J4', start: 0, secs: 8 },  // Shankh Sound Effect (short)
+    { id: 'mbd4PXvv4Dc', start: 1, secs: 8 },  // Shankh naad with echo effect
+    { id: 'IyOMZS3qBzY', start: 0, secs: 9 },  // Shankh naad, Kalbhairo temple, Varanasi
+    { id: 'jGZz8dhy4YE', start: 0, secs: 9 },  // Shank naad, Pushkar
+  ];
+  let sp = null, spReady = false, spIdx = 0, spStop = null, spFade = null, spWant = false;
+  function shankhPlayer() {
+    if (sp || !window.YT || !YT.Player) return;
+    const host = document.createElement('div'); host.className = 'shankh-host'; host.innerHTML = '<div id="ytShankh"></div>';
+    document.body.appendChild(host);
+    const c = SHANKH[spIdx];
+    sp = new YT.Player('ytShankh', {
+      host: 'https://www.youtube-nocookie.com', width: 200, height: 200, videoId: c.id,
+      playerVars: { autoplay: 0, controls: 0, start: c.start, playsinline: 1, rel: 0, fs: 0, disablekb: 1 },
+      events: {
+        onReady: () => { spReady = true; if (spWant) shankh(); },
+        onError: () => {
+          if (spIdx < SHANKH.length - 1) { spIdx++; const n = SHANKH[spIdx]; sp.cueVideoById({ videoId: n.id, startSeconds: n.start }); if (spWant) shankh(); }
+          else showToast('शंख की आवाज़ अभी नहीं चल पा रही');
+        },
+      },
     });
-    body.connect(env);
-    // breath: noise around the formants, louder at the attack
-    const br = ac.createBufferSource(), bbp = ac.createBiquadFilter(), bgain = ac.createGain();
-    br.buffer = noiseBuf(ac, dur + 0.2); bbp.type = 'bandpass'; bbp.frequency.value = 1400; bbp.Q.value = 0.7;
-    bgain.gain.setValueAtTime(0, t); bgain.gain.linearRampToValueAtTime(0.09, t + 0.06);
-    bgain.gain.linearRampToValueAtTime(0.03, t + 0.5); bgain.gain.setValueAtTime(0.03, end - 0.4); bgain.gain.linearRampToValueAtTime(0, end);
-    br.connect(bbp).connect(bgain).connect(env);
-    env.connect(master); env.connect(master.reverb);
-    [osc, vib, drift, br].forEach((n) => { n.start(t); n.stop(end + 0.1); });
   }
-  window.BT_SOUND = { bell, shankh, _use(ac) { ctx = ac; setup(ac, ac.destination); } }; // _use: offline rendering for tests
+  function shankh() {
+    if (playSample('shankh')) return;
+    if (!navigator.onLine) { showToast('शंख के लिए इंटरनेट चाहिए'); return; }
+    if (!sp) { spWant = true; shankhPlayer(); if (!sp) whenYT().then(shankhPlayer); return; }
+    if (!spReady) { spWant = true; return; }
+    spWant = false;
+    const c = SHANKH[spIdx];
+    clearTimeout(spStop); clearInterval(spFade);
+    sp.setVolume(100); sp.unMute(); sp.seekTo(c.start, true); sp.playVideo();
+    spStop = setTimeout(() => { // gentle fade, then stop
+      let v = 100;
+      spFade = setInterval(() => { v -= 10; if (v <= 0) { clearInterval(spFade); sp.pauseVideo(); sp.setVolume(100); } else sp.setVolume(v); }, 80);
+    }, c.secs * 1000);
+  }
+  function stopShankh() { clearTimeout(spStop); clearInterval(spFade); try { if (spReady) sp.pauseVideo(); } catch { /* ignore */ } }
+  window.BT_SOUND = { bell, _use(ac) { ctx = ac; setup(ac, ac.destination); } }; // _use: offline rendering for tests
 
   // ── state & DOM ──────────────────────────────────────────────────────────────
   let built = false, root, aartiTimer = null, aartiStop = null, player = null, playerReady = false, cur = null, curIdx = 0;
@@ -181,7 +173,7 @@
           <button id="pjToggle" aria-label="रोकें / चलाएँ">⏸</button><button id="pjClose" aria-label="बंद करें">✕</button></div>
       </div>
       <h2 class="pj-h">🎵 आरती और चालीसा</h2>
-      <div class="pj-songs">${AARTIS.map((a, i) => `<button class="pj-song" data-i="${i}"><span class="e">${a.e}</span><span class="t">${a.t}<small>${a.s}</small></span><span class="play">▶</span></button>`).join('')}</div>
+      <div class="pj-songs">${AARTIS.map((a, i) => `<button class="pj-song" data-i="${i}"><span class="god"><img src="${godImg(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='${a.e}'"></span><span class="t">${a.t}<small>${a.s}</small></span><span class="play">▶</span></button>`).join('')}</div>
       <p class="pj-tip">घंटी, शंख, दीया, अगरबत्ती और फूल — बटन दबाएँ। आरती गाना चलते समय भी घंटी बजा सकते हैं। 🙏</p>`;
     root.querySelector('.pj-actions').addEventListener('click', onAction);
     root.querySelector('.pj-songs').addEventListener('click', (e) => { const b = e.target.closest('.pj-song'); if (b) playAarti(+b.dataset.i); });
@@ -236,10 +228,10 @@
     toggleDiya(true); toggleAgarbatti(true);
     $('#mandir').classList.add('aarti');
     setLabel('aarti', 'आरती रोकें', true);
-    shankh(3.2);
+    shankh();
     // after the shankh, the bell rings continuously, like a real aarti
-    aartiTimer = setTimeout(() => { aartiTimer = setInterval(() => bell(2, 0.8), 380); }, 3000);
-    aartiStop = setTimeout(() => { stopAarti(); shankh(3.2); flowers(); }, 45000);
+    aartiTimer = setTimeout(() => { aartiTimer = setInterval(() => bell(2, 0.8), 380); }, 5000);
+    aartiStop = setTimeout(() => { stopAarti(); shankh(); flowers(); }, 45000);
   }
   function stopAarti() {
     clearInterval(aartiTimer); clearTimeout(aartiTimer); clearTimeout(aartiStop); aartiTimer = aartiStop = null;
@@ -252,7 +244,6 @@
   }
 
   // ── aarti songs (locked YouTube player) ───────────────────────────────────────
-  const whenYT = () => new Promise((res) => { const t = setInterval(() => { if (window.YT && YT.Player) { clearInterval(t); res(); } }, 150); });
   async function playAarti(i) {
     cur = AARTIS[i]; curIdx = 0;
     root.querySelectorAll('.pj-song').forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
@@ -293,7 +284,7 @@
   }
 
   window.BT_POOJA = {
-    open() { if (!built) build(); },
-    close() { stopAarti(); try { if (playerReady) player.pauseVideo(); } catch { /* ignore */ } },
+    open() { if (!built) build(); whenYT().then(shankhPlayer); },
+    close() { stopAarti(); stopShankh(); try { if (playerReady) player.pauseVideo(); } catch { /* ignore */ } },
   };
 })();
