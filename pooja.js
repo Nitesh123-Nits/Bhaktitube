@@ -96,51 +96,70 @@
     for (let i = 0; i < hits; i++) strike(ac, t0 + i * (0.13 + Math.random() * 0.03), base, vol * (i ? 0.85 : 1));
   }
 
-  // Shankh: a real recording, played from YouTube in a tiny hidden player (fades out after a few seconds).
-  // Backups in order if one is removed. Offline → a short message instead.
-  const SHANKH = [
-    { id: 'uKGcsdS45J4', start: 0, secs: 8 },  // Shankh Sound Effect (short)
-    { id: 'mbd4PXvv4Dc', start: 1, secs: 8 },  // Shankh naad with echo effect
-    { id: 'IyOMZS3qBzY', start: 0, secs: 9 },  // Shankh naad, Kalbhairo temple, Varanasi
-    { id: 'jGZz8dhy4YE', start: 0, secs: 9 },  // Shank naad, Pushkar
-  ];
-  let sp = null, spReady = false, spIdx = 0, spStop = null, spFade = null, spWant = false;
-  function shankhPlayer() {
+  // Real sounds from YouTube, played in one tiny hidden player: the shankh, and a ~30 s temple-aarti clip
+  // (ghanti + nagada + shankh). Each has backups in case a video is removed. Offline → a short message.
+  const CLIPS = {
+    shankh: [
+      { id: 'uKGcsdS45J4', start: 0, secs: 8 },   // Shankh Sound Effect (short)
+      { id: 'mbd4PXvv4Dc', start: 1, secs: 8 },   // Shankh naad with echo effect
+      { id: 'IyOMZS3qBzY', start: 0, secs: 9 },   // Shankh naad, Kalbhairo temple, Varanasi
+      { id: 'jGZz8dhy4YE', start: 0, secs: 9 },   // Shank naad, Pushkar
+    ],
+    aarti: [
+      { id: 'gcdnqmCxY8M', start: 0, secs: 30 },  // Temple Aarti Sound With Sankh
+      { id: 'RH-touhbLk0', start: 0, secs: 30 },  // Temple Aarti Sound With Shankh (2023)
+      { id: 'KSaUcAR_Ays', start: 0, secs: 30 },  // मंदिर नगाड़ा आरती साउंड
+      { id: '1-iUTCe5rE4', start: 0, secs: 30 },  // Temple Aarti Sound With Shankhnad
+    ],
+  };
+  const clipIdx = { shankh: 0, aarti: 0 };
+  let sp = null, spReady = false, spKind = null, spStop = null, spFade = null, spWant = null, spDone = null;
+  function clipPlayer() {
     if (sp || !window.YT || !YT.Player) return;
     const host = document.createElement('div'); host.className = 'shankh-host'; host.innerHTML = '<div id="ytShankh"></div>';
     document.body.appendChild(host);
-    const c = SHANKH[spIdx];
     sp = new YT.Player('ytShankh', {
-      host: 'https://www.youtube-nocookie.com', width: 200, height: 200, videoId: c.id,
-      playerVars: { autoplay: 0, controls: 0, start: c.start, playsinline: 1, rel: 0, fs: 0, disablekb: 1 },
+      host: 'https://www.youtube-nocookie.com', width: 200, height: 200,
+      playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0, fs: 0, disablekb: 1 },
       events: {
-        onReady: () => { spReady = true; if (spWant) shankh(); },
-        onError: () => {
-          if (spIdx < SHANKH.length - 1) { spIdx++; const n = SHANKH[spIdx]; sp.cueVideoById({ videoId: n.id, startSeconds: n.start }); if (spWant) shankh(); }
-          else showToast('शंख की आवाज़ अभी नहीं चल पा रही');
+        onReady: () => { spReady = true; if (spWant) { const w = spWant; spWant = null; playClip(w.kind, w.done); } },
+        onError: () => { // this video is unavailable → next backup
+          const k = spKind; if (!k) return;
+          if (clipIdx[k] < CLIPS[k].length - 1) { clipIdx[k]++; const d = spDone; spDone = null; playClip(k, d); }
+          else { stopClip(); showToast('आवाज़ अभी नहीं चल पा रही'); }
         },
       },
     });
   }
-  function shankh() {
-    if (playSample('shankh')) return;
-    if (!navigator.onLine) { showToast('शंख के लिए इंटरनेट चाहिए'); return; }
-    if (!sp) { spWant = true; shankhPlayer(); if (!sp) whenYT().then(shankhPlayer); return; }
-    if (!spReady) { spWant = true; return; }
-    spWant = false;
-    const c = SHANKH[spIdx];
-    clearTimeout(spStop); clearInterval(spFade);
-    sp.setVolume(100); sp.unMute(); sp.seekTo(c.start, true); sp.playVideo();
-    spStop = setTimeout(() => { // gentle fade, then stop
-      let v = 100;
-      spFade = setInterval(() => { v -= 10; if (v <= 0) { clearInterval(spFade); sp.pauseVideo(); sp.setVolume(100); } else sp.setVolume(v); }, 80);
-    }, c.secs * 1000);
+  // Play a clip; `done` runs when it finishes or is stopped.
+  function playClip(kind, done) {
+    if (playSample(kind)) { done && setTimeout(done, 4000); return; }
+    if (!navigator.onLine) { showToast('इसके लिए इंटरनेट चाहिए'); done && done(); return; }
+    if (!sp || !spReady) { spWant = { kind, done }; clipPlayer(); if (!sp) whenYT().then(clipPlayer); return; }
+    stopClip(true);
+    const c = CLIPS[kind][clipIdx[kind]];
+    spKind = kind; spDone = done || null;
+    sp.setVolume(100); sp.unMute(); sp.loadVideoById({ videoId: c.id, startSeconds: c.start });
+    spStop = setTimeout(() => stopClip(), c.secs * 1000);
   }
-  function stopShankh() { clearTimeout(spStop); clearInterval(spFade); try { if (spReady) sp.pauseVideo(); } catch { /* ignore */ } }
+  // Fade out (or cut immediately) and stop.
+  function stopClip(now) {
+    clearTimeout(spStop); clearInterval(spFade);
+    const done = spDone; spDone = null; spKind = null;
+    if (sp && spReady) {
+      if (now) { try { sp.pauseVideo(); } catch { /* ignore */ } }
+      else {
+        let v = 100;
+        spFade = setInterval(() => { v -= 10; try { if (v <= 0) { clearInterval(spFade); sp.pauseVideo(); sp.setVolume(100); } else sp.setVolume(v); } catch { clearInterval(spFade); } }, 80);
+      }
+    }
+    if (done) done();
+  }
+  const shankh = () => playClip('shankh');
   window.BT_SOUND = { bell, _use(ac) { ctx = ac; setup(ac, ac.destination); } }; // _use: offline rendering for tests
 
   // ── state & DOM ──────────────────────────────────────────────────────────────
-  let built = false, root, aartiTimer = null, aartiStop = null, player = null, playerReady = false, cur = null, curIdx = 0;
+  let built = false, root, player = null, playerReady = false, cur = null, curIdx = 0;
 
   function build() {
     root = $('#view-pooja');
@@ -220,21 +239,20 @@
       box.appendChild(p);
       setTimeout(() => p.remove(), 4800);
     }
-    bell(1, 0.5);
   }
-  // Aarti: light the diya and agarbatti, circle the thali, ring the bell in rhythm (~45 s), shankh at start and end.
+  // Aarti: light the diya and agarbatti, circle the thali, and play a real ~30 s temple-aarti recording.
+  let aartiOn = false;
   function startAarti() {
-    if (aartiTimer) return stopAarti();
+    if (aartiOn) return stopAarti(true);
+    aartiOn = true;
     toggleDiya(true); toggleAgarbatti(true);
     $('#mandir').classList.add('aarti');
     setLabel('aarti', 'आरती रोकें', true);
-    shankh();
-    // after the shankh, the bell rings continuously, like a real aarti
-    aartiTimer = setTimeout(() => { aartiTimer = setInterval(() => bell(2, 0.8), 380); }, 5000);
-    aartiStop = setTimeout(() => { stopAarti(); shankh(); flowers(); }, 45000);
+    playClip('aarti', () => { if (aartiOn) { stopAarti(); flowers(); } });
   }
-  function stopAarti() {
-    clearInterval(aartiTimer); clearTimeout(aartiTimer); clearTimeout(aartiStop); aartiTimer = aartiStop = null;
+  function stopAarti(stopSound) {
+    if (stopSound && aartiOn && spKind === 'aarti') { aartiOn = false; stopClip(); }
+    aartiOn = false;
     $('#mandir')?.classList.remove('aarti');
     if (root) setLabel('aarti', 'आरती करें', false);
   }
@@ -284,7 +302,7 @@
   }
 
   window.BT_POOJA = {
-    open() { if (!built) build(); whenYT().then(shankhPlayer); },
-    close() { stopAarti(); stopShankh(); try { if (playerReady) player.pauseVideo(); } catch { /* ignore */ } },
+    open() { if (!built) build(); whenYT().then(clipPlayer); },
+    close() { stopAarti(); stopClip(true); try { if (playerReady) player.pauseVideo(); } catch { /* ignore */ } },
   };
 })();
