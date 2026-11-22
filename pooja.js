@@ -97,7 +97,7 @@
   }
 
   // Real sounds from YouTube, played in one tiny hidden player: the shankh, and a ~30 s temple-aarti clip
-  // (ghanti + nagada + shankh). Each has backups in case a video is removed. Offline → a short message.
+  // (ghanti only, loops until stopped). Each has backups in case a video is removed. Offline → a short message.
   const CLIPS = {
     shankh: [
       { id: 'uKGcsdS45J4', start: 0, secs: 8 },   // Shankh Sound Effect (short)
@@ -105,11 +105,10 @@
       { id: 'IyOMZS3qBzY', start: 0, secs: 9 },   // Shankh naad, Kalbhairo temple, Varanasi
       { id: 'jGZz8dhy4YE', start: 0, secs: 9 },   // Shank naad, Pushkar
     ],
-    aarti: [
-      { id: 'gcdnqmCxY8M', start: 0, secs: 30 },  // Temple Aarti Sound With Sankh
-      { id: 'RH-touhbLk0', start: 0, secs: 30 },  // Temple Aarti Sound With Shankh (2023)
-      { id: 'KSaUcAR_Ays', start: 0, secs: 30 },  // मंदिर नगाड़ा आरती साउंड
-      { id: '1-iUTCe5rE4', start: 0, secs: 30 },  // Temple Aarti Sound With Shankhnad
+    aarti: [ // ghanti only — rings continuously until आरती रोकें is tapped
+      { id: 'hw3vQ0_-Bgw', start: 0, secs: 0 },   // Loop Small Ghanti Sound (1 hour)
+      { id: 'PPbgqEoCDyI', start: 0, secs: 0 },   // temple bell sound during aarti
+      { id: 'psG_75OOjIc', start: 0, secs: 0 },   // Temple Bells Aarti Sound — ghanti
     ],
   };
   const clipIdx = { shankh: 0, aarti: 0 };
@@ -122,6 +121,9 @@
       host: 'https://www.youtube-nocookie.com', width: 200, height: 200,
       playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0, fs: 0, disablekb: 1 },
       events: {
+        onStateChange: (e) => { // a looping clip reached its end → start again
+          if (e.data === 0 && spKind && !CLIPS[spKind][clipIdx[spKind]].secs) { const c = CLIPS[spKind][clipIdx[spKind]]; sp.seekTo(c.start, true); sp.playVideo(); }
+        },
         onReady: () => { spReady = true; if (spWant) { const w = spWant; spWant = null; playClip(w.kind, w.done); } },
         onError: () => { // this video is unavailable → next backup
           const k = spKind; if (!k) return;
@@ -140,7 +142,7 @@
     const c = CLIPS[kind][clipIdx[kind]];
     spKind = kind; spDone = done || null;
     sp.setVolume(100); sp.unMute(); sp.loadVideoById({ videoId: c.id, startSeconds: c.start });
-    spStop = setTimeout(() => stopClip(), c.secs * 1000);
+    if (c.secs) spStop = setTimeout(() => stopClip(), c.secs * 1000); // secs 0 = play until stopped
   }
   // Fade out (or cut immediately) and stop.
   function stopClip(now) {
@@ -240,7 +242,7 @@
       setTimeout(() => p.remove(), 4800);
     }
   }
-  // Aarti: light the diya and agarbatti, circle the thali, and play a real ~30 s temple-aarti recording.
+  // Aarti: tap once → diya and agarbatti light, the thali circles and the ghanti rings continuously; tap again → stop.
   let aartiOn = false;
   function startAarti() {
     if (aartiOn) return stopAarti(true);
@@ -248,7 +250,7 @@
     toggleDiya(true); toggleAgarbatti(true);
     $('#mandir').classList.add('aarti');
     setLabel('aarti', 'आरती रोकें', true);
-    playClip('aarti', () => { if (aartiOn) { stopAarti(); flowers(); } });
+    playClip('aarti', () => { if (aartiOn) stopAarti(); });
   }
   function stopAarti(stopSound) {
     if (stopSound && aartiOn && spKind === 'aarti') { aartiOn = false; stopClip(); }
