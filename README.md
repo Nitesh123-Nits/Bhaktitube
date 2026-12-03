@@ -1,5 +1,9 @@
 # भक्ति ट्यूब · Bhakti Tube
 
+
+## 📲 Apps: Android, Windows, macOS, Linux
+**[Download from Releases → Latest](https://github.com/Nitesh123-Nits/Bhaktitube/releases/latest)**: `.apk` for Android phones, `-Setup.exe` / `-Portable.exe` for Windows, `.dmg` for Mac (M1–M4 and Intel), `.AppImage` / `.deb` for Linux. Install steps: [apps/README.md](apps/README.md).
+
 A simple, safe **bhakti video PWA for elders**: satsang, pravachan, katha, bhajan, aarti, Ramayan and lok-bhakti. Everything is in one place with big text and big buttons, and only trusted bhakti channels are shown.
 
 ## Home: one feed, like YouTube
